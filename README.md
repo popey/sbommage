@@ -130,3 +130,13 @@ syft alpine:latest -o json > alpine-syft.json
 ## Caveats
 
 I am an open-source enthusiast and self-taught coder creating projects driven by curiosity and a love for problem-solving. The code may have bugs or sharp edges. Kindly let me know if you find one, via an [issue](https://github.com/popey/sbommage/issues). Thanks.
+
+### Installed snap navigation regression
+
+Run `python3 scripts/installed-test.py -- snap run sbommage` after installing the
+snap in a disposable environment. The standard-library test creates a real PTY,
+loads an original two-package SPDX fixture from a temporary home directory,
+switches type/license/supplier/name views, searches for a package, verifies its
+rendered details and quits cleanly. It retains the terminal transcript, debug log
+and result in `test-results/`. The dedicated snap CI builds/reviews/strict-installs
+before running this test; it does not publish to the Store.
