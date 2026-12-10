@@ -11,7 +11,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macOS-latest]
+        # Keep the declared Python 3.8/3.9 coverage on compatible runner images.
+        os: [ubuntu-22.04, windows-latest, macos-15-intel]
         python-version: ['3.8', '3.9', '3.10', '3.11', '3.12']
         
     steps:
@@ -29,8 +30,4 @@ jobs:
         
     - name: Test installation
       run: |
-        sbommage --help || echo "Help command failed, trying with example file"
-        if [ -f "example_sboms/syft_1.31.0_docker.io_alpine_latest_syft.json" ]; then
-          timeout 5s sbommage "example_sboms/syft_1.31.0_docker.io_alpine_latest_syft.json" || echo "Test with example file completed"
-        fi
-      shell: bash
+        python -c "import subprocess; p = subprocess.run(['sbommage', '--help'], check=True, capture_output=True, text=True); assert 'Interactive terminal frontend' in p.stdout; print(p.stdout)"
