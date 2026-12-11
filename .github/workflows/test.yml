@@ -1,4 +1,4 @@
-name: Test
+name: Test application checkout
 
 on:
   push:
@@ -16,10 +16,10 @@ jobs:
         python-version: ['3.8', '3.9', '3.10', '3.11', '3.12']
         
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@7f4fc3e22c37d6ff65e88745f38bd3157c663f7c # v4
       with:
         python-version: ${{ matrix.python-version }}
         
@@ -31,3 +31,20 @@ jobs:
     - name: Test installation
       run: |
         python -c "import subprocess; p = subprocess.run(['sbommage', '--help'], check=True, capture_output=True, text=True); assert 'Interactive terminal frontend' in p.stdout; print(p.stdout)"
+
+    - name: Verify checked-out application identity
+      if: runner.os == 'Linux'
+      run: |
+        python -c "import sys, sbommage; from pathlib import Path; expected = Path('sbommage.py').resolve(); actual = Path(sbommage.__file__).resolve(); print(actual); sys.exit(0 if actual == expected else 'Application was not imported from this checkout')"
+
+    - name: Navigate owned SPDX fixture using checked-out application
+      if: runner.os == 'Linux'
+      run: python -O scripts/installed-test.py -- sbommage
+
+    - name: Retain checkout terminal evidence
+      if: always() && runner.os == 'Linux'
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: checkout-terminal-${{ matrix.python-version }}
+        path: test-results/
+        if-no-files-found: warn

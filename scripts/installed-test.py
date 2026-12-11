@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise installed Sbommage navigation using a test-owned SPDX document."""
+"""Exercise Sbommage navigation using a test-owned SPDX document."""
 import errno
 import fcntl
 import json
@@ -24,6 +24,11 @@ if not COMMAND:
 RESULTS = Path('test-results').resolve()
 RESULTS.mkdir(exist_ok=True)
 ANSI = re.compile(rb'\x1b\[[0-?]*[ -/]*[@-~]')
+
+
+def require(ok, message):
+    if not ok:
+        raise RuntimeError(message)
 
 
 def run(directory, *args):
@@ -70,16 +75,16 @@ def terminal(directory, name, args, steps):
         while time.monotonic() < deadline:
             exited, status = os.waitpid(pid, os.WNOHANG)
             if exited:
-                assert os.waitstatus_to_exitcode(status) == 0, f'{name}: failed exit'
+                require(os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0, f'{name}: failed exit')
                 break
             time.sleep(0.1)
         else:
             status = None
             raise AssertionError(f'{name}: did not quit')
         visible = ANSI.sub(b'', bytes(transcript))
-        assert b'Package Details' in visible and b'Version: 3.2.1' in visible
-        assert b'Name: zebra-library' in visible and b'Organization: Zebra Example' in visible
-        assert b'Traceback' not in transcript and b'Error:' not in transcript
+        require(b'Package Details' in visible and b'Version: 3.2.1' in visible, 'Selected package details or version are missing')
+        require(b'Name: zebra-library' in visible and b'Organization: Zebra Example' in visible, 'Selected package name or supplier are missing')
+        require(b'Traceback' not in transcript and b'Error:' not in transcript, 'Terminal reported an application error')
     finally:
         (RESULTS / (name + '.terminal')).write_bytes(transcript)
         if status is None:
@@ -94,7 +99,7 @@ with tempfile.TemporaryDirectory(prefix='sbommage-check-', dir=Path.home()) as t
     fixture.write_bytes((Path(__file__).resolve().parents[1] / 'tests/navigation.spdx.json').read_bytes())
     result = dict(command=COMMAND, passed=False, checks=[])
     try:
-        assert 'Interactive terminal frontend' in run(directory, '--help')
+        require('Interactive terminal frontend' in run(directory, '--help'), 'Application help output differs')
         terminal(directory, 'navigation', [str(fixture)], [
             ('Loaded SPDX SBOM', b't'),
             ('Viewing by package type.', b'c'),
@@ -106,11 +111,11 @@ with tempfile.TemporaryDirectory(prefix='sbommage-check-', dir=Path.home()) as t
             ('Search complete', b'\r'),
             ('3.2.1', b'q'),
         ])
-        result['checks'] = ['installed help', 'load test-owned SPDX', 'type/license/supplier/name views',
+        result['checks'] = ['command help', 'load test-owned SPDX', 'type/license/supplier/name views',
                             'search expands and selects package', 'package detail version', 'clean terminal quit']
         result['passed'] = True
     finally:
         (RESULTS/'result.json').write_text(json.dumps(result, indent=2)+'\n')
         if (directory/'sbommage_debug.txt').exists():
             (RESULTS/'debug.log').write_bytes((directory/'sbommage_debug.txt').read_bytes())
-print('Sbommage installed navigation checks passed')
+print('Sbommage navigation checks passed')
