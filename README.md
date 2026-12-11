@@ -130,3 +130,18 @@ syft alpine:latest -o json > alpine-syft.json
 ## Caveats
 
 I am an open-source enthusiast and self-taught coder creating projects driven by curiosity and a love for problem-solving. The code may have bugs or sharp edges. Kindly let me know if you find one, via an [issue](https://github.com/popey/sbommage/issues). Thanks.
+
+### Installed snap navigation regression
+
+Run `python3 scripts/installed-test.py -- snap run sbommage` after installing the
+snap in a disposable environment. The standard-library test creates a real PTY,
+loads an original two-package SPDX fixture from a temporary home directory,
+switches type/license/supplier/name views, searches for a package, verifies its
+rendered details and quits cleanly. It retains the terminal transcript, debug log
+and result in `test-results/`. The packaged-release CI builds/reviews/strict-installs the release selected by
+`snap/snapcraft.yaml` before running this test; it does not publish to the Store.
+The separate application-checkout CI installs the PR checkout and runs this same
+PTY regression on Linux across Python 3.8–3.12, after verifying the imported
+module comes from that checkout. This keeps release-artifact validation separate
+from validation of proposed application changes. Exit checks use Python 3.8
+compatible wait-status APIs, and validation remains active under Python `-O`.

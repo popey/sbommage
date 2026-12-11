@@ -1,0 +1,4 @@
+
+# Installed terminal regression artifacts.
+test-results/
+__pycache__/
